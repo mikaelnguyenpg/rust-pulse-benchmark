@@ -307,3 +307,43 @@ cd apps/tauri-dioxus && cargo tauri dev
 |Dioxus-Native|...|...|...|...|
 
 ---
+
+### 🟢 Giai đoạn 1: The Engine (pulse-core)
+
+**Mục tiêu:** Tạo ra một "nhà máy" sản xuất dữ liệu hạt (particles) độc lập với mọi framework.
+
+- **Nhiệm vụ chi tiết:**
+    1. **Định nghĩa Data Model:** Tạo struct `Particle` với các thuộc tính (x, y, vận tốc, màu sắc).
+    2. **Xây dựng Simulator:** Viết logic toán học để các hạt di chuyển và va chạm vào "tường" (border) của cửa sổ.
+    3. **Hỗ trợ Serialization:** Sử dụng thư viện `serde` để biến danh sách 10,000 hạt thành định dạng mà UI có thể hiểu (JSON cho React, Binary cho Leptos).
+- **Tại sao làm bước này trước?** Để đảm bảo logic tính toán là duy nhất. Khi benchmark, sự khác biệt về tốc độ **chỉ do framework UI gây ra**, không phải do logic thuật toán khác nhau.
+
+### 🔵 Giai đoạn 2: The Performance Ceiling (Dioxus Native)
+
+**Mục tiêu:** Thiết lập "mức trần" hiệu năng cao nhất có thể đạt được.
+
+- **Nhiệm vụ chi tiết:**
+    1. **Kết nối trực tiếp:** Import `pulse-core` vào `dioxus-native`.
+    2. **Vòng lặp vô hạn (Game Loop):** Dùng `tokio` hoặc `dioxus_desktop::use_window` để tạo một vòng lặp cập nhật vị trí hạt liên tục (ví dụ 60 lần/giây).
+    3. **Render:** Vẽ 10,000 hạt này lên màn hình.
+- **Tại sao làm bước này?** Vì Dioxus Native chạy chung vùng nhớ với Core, không tốn phí chuyển đổi dữ liệu. Đây là con số "Lý tưởng" để các framework khác nhìn vào và so sánh xem mình bị chậm đi bao nhiêu %.
+
+### 🟡 Giai đoạn 3: The Standard Bridge (Tauri + React)
+
+**Mục tiêu:** Đo lường sự sụt giảm hiệu năng khi đi qua "Cầu nối" (IPC Bridge) truyền thống.
+
+- **Nhiệm vụ chi tiết:**
+    1. **Tauri Command:** Viết một hàm `get_particles` trong Rust backend của Tauri. Hàm này sẽ lấy dữ liệu từ Core và trả về một `Vec<Particle>`.
+    2. **JSON Serialization:** Đây là nút thắt cổ chai. Tauri sẽ tự động chuyển 10,000 hạt thành một chuỗi JSON khổng lồ.
+    3. **Frontend Polling:** React dùng `setInterval` hoặc `requestAnimationFrame` để gọi hàm `invoke("get_particles")` liên tục.
+- **Tại sao làm bước này?** Để minh họa nhược điểm lớn nhất của các Webview-based app (như Electron hay Tauri): **Chi phí chuyển đổi dữ liệu từ Rust sang JS là rất đắt đỏ.**
+
+### 🟣 Giai đoạn 4: The Optimization (Tauri + WASM: Leptos/Dioxus)
+
+**Mục tiêu:** Chứng minh sức mạnh của Rust-to-Rust communication trong môi trường Web.
+
+- **Nhiệm vụ chi tiết:**
+    1. **Binary Transfer:** Thay vì gửi JSON (Text), chúng ta cấu hình Tauri để gửi dữ liệu dưới dạng **ArrayBuffer (Binary)**.
+    2. **WASM Decoding:** Ở phía Frontend (Leptos/Dioxus), chúng ta dùng Rust (WASM) để giải mã binary này cực nhanh.
+    3. **Surgical DOM Updates:** Tận dụng hệ thống *Signal* của Leptos để chỉ cập nhật đúng tọa độ các hạt trên màn hình mà không re-render toàn bộ giao diện.
+- **Tại sao làm bước này?** Để cho thấy nếu bạn dùng toàn bộ Stack là Rust (từ Core đến UI), bạn có thể tối ưu hóa hiệu năng ngay cả khi đang chạy trong Webview.
