@@ -1,7 +1,8 @@
 use dioxus::prelude::*;
+use pulse_core::Simulation;
+use std::time::Duration;
 
 static CSS: Asset = asset!("/assets/styles.css");
-static DIOXUS_ICON: Asset = asset!("/assets/dioxus.png");
 
 fn main() {
     println!("Hello, world!");
@@ -10,40 +11,44 @@ fn main() {
 
 #[component]
 fn app() -> Element {
-    let mut name = use_signal(|| String::new());
-    let mut greet_msg = use_signal(|| String::new());
+    // 1. Khởi tạo State: Simulation Core
+    // Chúng ta chạy 1000 hạt trước để test độ mượt (sau đó nâng lên 10,000)
+    let mut sim = use_signal(|| Simulation::new(10000, 800.0, 600.0));
+
+    // 2. Game Loop: Cập nhật tọa độ hạt liên tục
+    use_future(move || async move {
+        loop {
+            // Chờ 16ms (~60 FPS)
+            tokio::time::sleep(Duration::from_millis(16)).await;
+
+            // Bảo Core cập nhật vị trí các hạt
+            sim.with_mut(|s| s.update());
+        }
+    });
+
+    let current_sim = sim.read();
 
     rsx! {
-        // style { {include_str!("../assets/styles.css")} }
         link { rel: "stylesheet", href: CSS }
 
         main { class: "container",
             h1 { "Welcome to Dioxus Native" }
-            div { class: "row",
-                a {
-                    href: "https://dioxuslabs.com",
-                    target: "_blank",
-                    img {
-                        src: DIOXUS_ICON,
-                        class: "logo dioxus",
-                        alt: "Dioxus logo"
+            p { "Rendering directly via Rust Logic" }
+            svg {
+                width: "800",
+                height: "600",
+                class: "simulation-canvas",
+                view_box: "0 0 800 600",
+
+                for p in current_sim.particles.iter() {
+                    circle {
+                                cx: "{p.x}",
+                                cy: "{p.y}",
+                                r: "2",
+                                fill: "#3498db"
                     }
                 }
             }
-            p { "Logic này chạy trực tiếp trên OS, không qua IPC bridge." }
-            form {
-                class: "row",
-                onsubmit: move |_| {
-                    greet_msg.set(format!("Hello {}! This is Native Rust.", name.read()));
-                },
-                input {
-                    id: "greet-input",
-                    placeholder: "Enter a name...",
-                    oninput: move |evt| name.set(evt.value())
-                },
-                button { r#type: "submit", "Greet" }
-            }
-            p { "{greet_msg}" }
         }
     }
 }
