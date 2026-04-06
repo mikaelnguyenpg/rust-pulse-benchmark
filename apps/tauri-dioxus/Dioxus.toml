@@ -1,0 +1,13 @@
+[application]
+name = "tauri-dioxus-ui"
+default_platform = "web"
+out_dir = "dist"
+asset_dir = "assets"
+
+[web.app]
+title = "Tauri + Dioxus App"
+port = 1424
+
+[web.watcher]
+reload_html = true
+watch_path = ["src", "assets"]
