@@ -4,4 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# Sử dụng workspace inheritance cho pulse-core
+pulse-core = { workspace = true }
+
 dioxus = { version = "0.7.4", features = ["desktop"] }

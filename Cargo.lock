@@ -1585,6 +1585,7 @@ name = "dioxus-native"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "pulse-core",
 ]
 
 [[package]]

@@ -17,13 +17,19 @@ The primary goal of this project is to demonstrate a **"Write Once, Performance 
 
 - Đặc điểm: Dùng Webview của OS + JavaScript.
 - Key Benchmark: Độ trễ khi gửi dữ liệu qua Bridge (Serialization JSON).
+
 2.Tauri 2 + Leptos:
+
 - Đặc điểm: Dùng Webview nhưng chạy bằng Rust (WASM).
 - Key Benchmark: Hiệu năng render DOM so với React. Khả năng "Type-safe" từ Backend xuống Frontend.
+
 3.Tauri 2 + Dioxus:
+
 - Đặc điểm: Tương tự Leptos nhưng Dioxus có cơ chế Virtual DOM khác.
 - Key Benchmark: So sánh Developer Experience (DX) và tốc độ compile so với Leptos.
+
 4.Dioxus Native:
+
 - Đặc điểm: Loại bỏ hoàn toàn Webview. Vẽ trực tiếp lên GPU bằng WGPU hoặc Skia.
 - Key Benchmark: RAM & CPU cực thấp. Đây sẽ là "vô địch" về hiệu năng nhưng khó làm UI đẹp nhanh như Webview.
 
