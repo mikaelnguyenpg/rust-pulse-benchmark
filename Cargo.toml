@@ -21,7 +21,7 @@ members = [
 pulse-core = { path = "./crates/pulse-core" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-sysinfo = "0.38"
+sysinfo = "0.30"
 # Ép tất cả dùng bản 2.9 (Cargo sẽ tự chọn bản 2.9.x cao nhất có thể mà không gây conflict)
 tauri = "2.9"
 tauri-build = "2.5"

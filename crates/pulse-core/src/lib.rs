@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use sysinfo::{Pid, System};
 
 #[derive(Serialize, Deserialize, Clone, Debug, Copy)]
 pub struct Particle {
@@ -16,16 +17,14 @@ pub struct Simulation {
 
 impl Simulation {
     pub fn new(count: usize, width: f32, height: f32) -> Self {
-        let mut particles = Vec::with_capacity(count);
-
-        for i in 0..count {
-            particles.push(Particle {
-                x: (i as f32 % 100.0) * (width / 100.0),
-                y: (i as f32 % 100.0) * (width / 100.0),
+        let particles = (0..count)
+            .map(|i| Particle {
+                x: (i as f32 / 100.0) * (width / 100.0),
+                y: (i as f32 / 100.0) * (height / 100.0),
                 vx: 2.0,
                 vy: 2.0,
-            });
-        }
+            })
+            .collect();
 
         Self {
             particles,
@@ -46,6 +45,44 @@ impl Simulation {
                 p.vy *= -1.0;
             }
         }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
+pub struct SysStats {
+    pub cpu_usage: f32,
+    pub memory_mb: f64,
+}
+
+pub struct MetricsCollector {
+    sys: System,
+    pid: Pid,
+}
+
+impl MetricsCollector {
+    pub fn new() -> Self {
+        let mut sys = System::new_all();
+        let pid = sysinfo::get_current_pid().expect("PID failed");
+        sys.refresh_process(pid);
+        Self { sys, pid }
+    }
+
+    pub fn collect(&mut self) -> SysStats {
+        self.sys.refresh_process(self.pid);
+        if let Some(process) = self.sys.process(self.pid) {
+            SysStats {
+                cpu_usage: process.cpu_usage(),
+                memory_mb: process.memory() as f64 / 1024.0 / 1024.0,
+            }
+        } else {
+            SysStats::default()
+        }
+    }
+}
+
+impl Default for MetricsCollector {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

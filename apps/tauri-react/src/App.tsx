@@ -8,49 +8,56 @@ interface Particle {
   y: number;
 }
 
-function App() {
-  const [particles, setParticles] = useState<Particle[]>([]);
-  const [fps, setFps] = useState(0);
-  const [bridgeLatency, setBridgeLatency] = useState(0);
+interface SysStats {
+  cpu_usage: number;
+  memory_mb: number;
+}
 
+function App() {
+  const [data, setData] = useState<{ particles: any[], stats: any }>({ particles: [], stats: { cpu_usage: 0, memory_mb: 0 } });
+  const [fps, setFps] = useState(0);
+  const [latency, setLatency] = useState(0);
   const frames = useRef(0);
-  const lastFpsUpdate = useRef(performance.now());
+  const lastSec = useRef(performance.now());
 
   useEffect(() => {
     let frameId: number;
 
     const fetchFrame = async () => {
-      const startBridge = performance.now();
-      const data: Particle[] = await invoke("get_next_frame");
+      const start = performance.now();
+      const [particles, stats]: any = await invoke("get_data");
+      setLatency(performance.now() - start);
 
-      const endBridge = performance.now();
-      setBridgeLatency(endBridge - startBridge);
-
-      setParticles(data);
+      setData({ particles, stats });
       frames.current++;
 
       const now = performance.now();
-      const elapsed = now - lastFpsUpdate.current;
-      if (elapsed > 1000) {
-        setFps(Math.round((frames.current * 1000)/ elapsed));
+      const elapsed = now - lastSec.current;
+      if (elapsed >= 1000) {
+        setFps(Math.round((frames.current * 1000) / elapsed));
         frames.current = 0;
-        lastFpsUpdate.current = now;
+        lastSec.current = now;
       }
 
       frameId = requestAnimationFrame(fetchFrame);
     }
 
     fetchFrame();
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
   }, []);
 
   return (
     <main className="container">
       <h1>Tauri + React (JSON Bridge)</h1>
-      <p>FPS: <b style={{color: fps < 30 ? 'red' : 'green'}}>{fps}</b></p>
+      <div className="stats">
+        <p>FPS: {fps} | Latency: {latency.toFixed(2)}ms</p>
+        <p>CPU: {data.stats.cpu_usage.toFixed(1)}% | RAM: {data.stats.memory_mb.toFixed(1)}MB</p>
+      </div>
 
-      <svg width="800" height="600" style={{background: "#1a1a1a", border: "2px solid #61dafb"}}>
-        {particles.map((p, i) => (
+      <svg width="800" height="600" className="canvas">
+        {data.particles.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={2} fill="#61dafb" />
         ))}
       </svg>
