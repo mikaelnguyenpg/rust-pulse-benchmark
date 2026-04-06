@@ -6186,6 +6186,7 @@ dependencies = [
 name = "tauri-react"
 version = "0.1.0"
 dependencies = [
+ "pulse-core",
  "serde",
  "serde_json",
  "tauri",

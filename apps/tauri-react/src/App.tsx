@@ -1,49 +1,59 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import reactLogo from "./assets/react.svg";
 import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+interface Particle {
+  x: number;
+  y: number;
+}
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+function App() {
+  const [particles, setParticles] = useState<Particle[]>([]);
+  const [fps, setFps] = useState(0);
+  const [bridgeLatency, setBridgeLatency] = useState(0);
+
+  const frames = useRef(0);
+  const lastFpsUpdate = useRef(performance.now());
+
+  useEffect(() => {
+    let frameId: number;
+
+    const fetchFrame = async () => {
+      const startBridge = performance.now();
+      const data: Particle[] = await invoke("get_next_frame");
+
+      const endBridge = performance.now();
+      setBridgeLatency(endBridge - startBridge);
+
+      setParticles(data);
+      frames.current++;
+
+      const now = performance.now();
+      const elapsed = now - lastFpsUpdate.current;
+      if (elapsed > 1000) {
+        setFps(Math.round((frames.current * 1000)/ elapsed));
+        frames.current = 0;
+        lastFpsUpdate.current = now;
+      }
+
+      frameId = requestAnimationFrame(fetchFrame);
+    }
+
+    fetchFrame();
+    return () => cancelAnimationFrame(frameId);
+  }, []);
 
   return (
     <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+      <h1>Tauri + React (JSON Bridge)</h1>
+      <p>FPS: <b style={{color: fps < 30 ? 'red' : 'green'}}>{fps}</b></p>
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+      <svg width="800" height="600" style={{background: "#1a1a1a", border: "2px solid #61dafb"}}>
+        {particles.map((p, i) => (
+          <circle key={i} cx={p.x} cy={p.y} r={2} fill="#61dafb" />
+        ))}
+      </svg>
     </main>
   );
 }
